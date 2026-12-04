@@ -1,5 +1,12 @@
 # QFXSystemBar
 
+## 1.16.5 (2026-12-04)
+
+- Declare Retail 12.1.7 (interface 120107) in all five TOCs and keep WoW: Forever 1.60.1 (16001) in the same package. The 12.1.5 declaration made the whole package show as out of date on 12.1.7 clients.
+- Checked against the 12.1.7.71263 generated API baseline: none of the 29 removed symbols, the 203 changed contracts, the renamed constant tables, the relocated Edit Mode enum values, or the tightened secret restrictions touch anything this addon calls. Two contract drifts do reach the addon and neither is breaking: `GetInstanceInfo` gained an eleventh return (`instanceServerID`, the addon reads argument 8) and `SetFrameStrata` now accepts secret arguments when untainted (the addon only passes literal strata names).
+- Cross-checked the 12.1.7 UI source for the frames the addon depends on: `MicroMenu`, `MicroMenuContainer`, `BagsBar`, the bag slots, `QuickJoinToastButton` and all twelve native micro buttons still exist, and the rewritten `Blizzard_MicroMenu` only removed internals the addon never calls (`MicroMenuPositionEnum`, `MicroMenu:GetPosition()`, the queue-status anchors).
+- No runtime, SavedVariables, settings or locale changes.
+
 ## 1.16.4 (2026-11-24)
 
 - Stop writing `MicroMenu`'s own alpha in every native-menu mode. Hiding and mouseover fading now act on `MicroMenuContainer`, the ordinary Edit Mode container; `MicroMenu` itself is never given an addon-written alpha. The Forever `BackgroundArt` / `BorderArt` regions are still faded separately.

@@ -19,7 +19,7 @@ Mythic+ score, MDT and Midnight crest entries are hidden on Forever. New Forever
 settings show the native micro menu and bag bar by default; existing saved
 visibility modes are preserved. Random mounts
 use usable collected mounts there, while Retail retains random favorites.
-Version 1.16.0 declares support only for Retail 12.1.5 (120105) and
+Version 1.16.5 declares support only for Retail 12.1.7 (120107) and
 WoW: Forever 1.60.1 (16001), using one package. Older Retail patches are not
 included in its supported-version metadata.
 

@@ -8,7 +8,7 @@ ADDONS = (
     "QFXSystemBar", "QFXSystemBar_Config", "QFXSystemBar_InfoBar",
     "QFXSystemBar_Locale", "QFXSystemBar_MeetingStone",
 )
-SUPPORTED_INTERFACES = {120105, 16001}
+SUPPORTED_INTERFACES = {120107, 16001}
 
 
 def validate_release(version):
@@ -26,7 +26,7 @@ def validate_release(version):
             raise ValueError(f"{toc}: expected exactly one shared interface declaration")
         interfaces = [int(value.strip()) for value in declarations[0].split(":", 1)[1].split(",")]
         if len(interfaces) != 2 or set(interfaces) != SUPPORTED_INTERFACES:
-            raise ValueError(f"{toc}: expected only 120105 and 16001, got {interfaces}")
+            raise ValueError(f"{toc}: expected only 120107 and 16001, got {interfaces}")
         if (folder / "addon_version.txt").read_text(encoding="utf-8-sig").strip() != version:
             raise ValueError(f"{addon}/addon_version.txt: version mismatch")
         for line in lines:
@@ -34,7 +34,7 @@ def validate_release(version):
             if line and not line.startswith("#"):
                 if not (folder / line.replace("\\", "/")).is_file():
                     raise ValueError(f"{toc}: missing referenced file {line}")
-    print(f"Validated {len(ADDONS)} addons: {version}; Retail 12.1.5 + Forever 1.60.1 only")
+    print(f"Validated {len(ADDONS)} addons: {version}; Retail 12.1.7 + Forever 1.60.1 only")
 
 
 if __name__ == "__main__":

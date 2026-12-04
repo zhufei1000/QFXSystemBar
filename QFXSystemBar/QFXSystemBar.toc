@@ -1,4 +1,4 @@
-## Interface: 120105, 16001
+## Interface: 120107, 16001
 ## Title: |cffff66ccQ|cffffa64dF|cffffd100X|r|cffffffffSystemBar|r
 ## Title-enUS: |cffff66ccQ|cffffa64dF|cffffd100X|r|cffffffffSystemBar|r
 ## Title-zhCN: |cffff66ccQ|cffffa64dF|cffffd100X|r|cffffffff顶部微型菜单|r
@@ -24,7 +24,7 @@
 ## Notes-koKR: /qfxbar. Lightweight top micro menu.
 ## Notes-itIT: /qfxbar. Lightweight top micro menu.
 ## Author: QFX
-## Version: 1.16.4
+## Version: 1.16.5
 ## Category: User Interface
 ## Category-enUS: User Interface
 ## Category-zhCN: 用户界面
