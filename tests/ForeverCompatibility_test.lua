@@ -72,6 +72,10 @@ assert(table.concat(db.customMicroMenuButtonOrder, ",") == expected)
 ns.MigrateForeverSettings(db)
 assert(table.concat(db.customMicroMenuButtonOrder, ",") == expected)
 assert(ns.defaults.isCustomMicroMenuSpellBook and ns.defaults.isCustomMicroMenuLegacy)
+assert(ns.defaults.customMicroMenuButtonOrder[6] == "Legacy")
+local upgrading = { isCustomMicroMenuPlayerSpells = false, customMicroMenuButtonOrder = { "PlayerSpells", "Time" } }
+ns.MigrateForeverSettings(upgrading)
+assert(upgrading.isCustomMicroMenuLegacy == true and upgrading.customMicroMenuButtonOrder[3] == "Legacy")
 assert(ns.IsMicroMenuButtonAvailable("PlayerSpells") and ns.IsMicroMenuButtonAvailable("SpellBook"))
 disabled[1], disabled[2], disabled.ej = true, true, true
 assert(not ns.IsMicroMenuButtonAvailable("Housing") and not ns.IsMicroMenuButtonAvailable("LFD"))
@@ -100,6 +104,21 @@ for id, target in pairs({ PlayerSpells = "TalentMicroButton", SpellBook = "Spell
     assert(button.type1 == "click" and button.clickbutton1 == env[target] and button.mouseEnabled)
 end
 assert(byID.PlayerSpells.labelKey == "Talents" and byID.SpellBook.textureKey == "EJ")
+
+env.buttonDefByID = byID
+env.NormalizeButtonID = function(id) return id end
+local iconStyles = assert(source:match("(    local ICON_STYLE_OPTIONS = .-)\n    local function ReleaseButtonIconTexture"))
+assert(load(iconStyles, "icon styles", "t", env))()
+local styleFolders = { original = "", gameicons = "GameIcons\\", lucide = "Lucide\\", tabler = "Tabler\\" }
+for style, folder in pairs(styleFolders) do
+    env.QFXSystemBarDB.customMicroMenuIconStyle = style
+    local texture = ns.GetMicroMenuPreviewIconData("Legacy")
+    assert(texture == env.MICRO_ICON_PATH .. folder .. "Legacy.blp", "wrong Legacy icon for " .. style)
+    assert(texture ~= ns.GetMicroMenuPreviewIconData("Achievement"))
+    local file = texture:gsub("^Interface\\AddOns\\", ""):gsub("\\", "/")
+    assert(read(file):sub(1, 4) == "BLP2", "missing Legacy texture for " .. style)
+end
+
 local loads, warnings = 0, 0
 ns.LoadOptionalAddOn = function() loads = loads + 1 end
 env.PrintQFXWarning = function() warnings = warnings + 1 end

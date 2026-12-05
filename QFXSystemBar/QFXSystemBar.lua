@@ -418,8 +418,7 @@ do
         buttonDefByID.PlayerSpells.tooltipKey = "Talents"
         AddNativeMicroButton("SpellBook", "SpellBook.tga", "Spellbook", "Show the spellbook button.", "SpellbookMicroButton")
         buttonDefByID.SpellBook.textureKey = "EJ"
-        AddNativeMicroButton("Legacy", "Achievements.tga", "Legacy", "Show the Legacy button.", "LegacyMicroButton")
-        buttonDefByID.Legacy.textureKey = "Achievement"
+        AddNativeMicroButton("Legacy", "Legacy.blp", "Legacy", "Show the Legacy button.", "LegacyMicroButton")
     end
     AddNativeMicroButton("Achievement", "Achievements.tga", "Achievements", "Show the achievements button.", "AchievementMicroButton")
     AddNativeMicroButton("QuestLog", "MissionReports.tga", "Quests", "Show the quest log button.", "QuestLogMicroButton")
@@ -1544,15 +1543,15 @@ do
         },
         gameicons = {
             folder = "Interface\\AddOns\\QFXSystemBar\\Media\\MicroMenu\\GameIcons\\",
-            files = { Character = "Character.blp", Social = "Social.blp", Profession = "Profession.blp", PlayerSpells = "PlayerSpells.blp", Achievement = "Achievement.blp", QuestLog = "QuestLog.blp", Housing = "Housing.blp", Hearthstone = "Hearthstone.blp", Guild = "Guild.blp", LFD = "LFD.blp", MeetingStone = "MeetingStone.blp", Collections = "Collections.blp", EJ = "EJ.blp", Store = "Store.blp", Bags = "Bags.blp", Volume = "Volume.blp", MainMenu = "MainMenu.blp", Macro = "Macro.blp" },
+            files = { Legacy = "Legacy.blp", Character = "Character.blp", Social = "Social.blp", Profession = "Profession.blp", PlayerSpells = "PlayerSpells.blp", Achievement = "Achievement.blp", QuestLog = "QuestLog.blp", Housing = "Housing.blp", Hearthstone = "Hearthstone.blp", Guild = "Guild.blp", LFD = "LFD.blp", MeetingStone = "MeetingStone.blp", Collections = "Collections.blp", EJ = "EJ.blp", Store = "Store.blp", Bags = "Bags.blp", Volume = "Volume.blp", MainMenu = "MainMenu.blp", Macro = "Macro.blp" },
         },
         lucide = {
             folder = "Interface\\AddOns\\QFXSystemBar\\Media\\MicroMenu\\Lucide\\",
-            files = { Character = "Character.blp", Social = "Social.blp", Profession = "Profession.blp", PlayerSpells = "PlayerSpells.blp", Achievement = "Achievement.blp", QuestLog = "QuestLog.blp", Housing = "Housing.blp", Hearthstone = "Hearthstone.blp", Guild = "Guild.blp", LFD = "LFD.blp", MeetingStone = "MeetingStone.blp", Collections = "Collections.blp", EJ = "EJ.blp", Store = "Store.blp", Bags = "Bags.blp", Volume = "Volume.blp", MainMenu = "MainMenu.blp", Macro = "Macro.blp" },
+            files = { Legacy = "Legacy.blp", Character = "Character.blp", Social = "Social.blp", Profession = "Profession.blp", PlayerSpells = "PlayerSpells.blp", Achievement = "Achievement.blp", QuestLog = "QuestLog.blp", Housing = "Housing.blp", Hearthstone = "Hearthstone.blp", Guild = "Guild.blp", LFD = "LFD.blp", MeetingStone = "MeetingStone.blp", Collections = "Collections.blp", EJ = "EJ.blp", Store = "Store.blp", Bags = "Bags.blp", Volume = "Volume.blp", MainMenu = "MainMenu.blp", Macro = "Macro.blp" },
         },
         tabler = {
             folder = "Interface\\AddOns\\QFXSystemBar\\Media\\MicroMenu\\Tabler\\",
-            files = { Character = "Character.blp", Social = "Social.blp", Profession = "Profession.blp", PlayerSpells = "PlayerSpells.blp", Achievement = "Achievement.blp", QuestLog = "QuestLog.blp", Housing = "Housing.blp", Hearthstone = "Hearthstone.blp", Guild = "Guild.blp", LFD = "LFD.blp", MeetingStone = "MeetingStone.blp", Collections = "Collections.blp", EJ = "EJ.blp", Store = "Store.blp", Bags = "Bags.blp", Volume = "Volume.blp", MainMenu = "MainMenu.blp", Macro = "Macro.blp" },
+            files = { Legacy = "Legacy.blp", Character = "Character.blp", Social = "Social.blp", Profession = "Profession.blp", PlayerSpells = "PlayerSpells.blp", Achievement = "Achievement.blp", QuestLog = "QuestLog.blp", Housing = "Housing.blp", Hearthstone = "Hearthstone.blp", Guild = "Guild.blp", LFD = "LFD.blp", MeetingStone = "MeetingStone.blp", Collections = "Collections.blp", EJ = "EJ.blp", Store = "Store.blp", Bags = "Bags.blp", Volume = "Volume.blp", MainMenu = "MainMenu.blp", Macro = "Macro.blp" },
         },
     }
 

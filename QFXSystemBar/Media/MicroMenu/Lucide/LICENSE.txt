@@ -46,3 +46,8 @@ Macro icon: file-code by Lucide contributors
 Source: https://lucide.dev/icons/file-code
 License: ISC
 Changes: recolored, resized, converted from SVG to transparent TGA and mipmapped BLP2/DXT5.
+
+Legacy icon: shield-half by Lucide contributors
+Source: https://lucide.dev/icons/shield-half
+License: ISC
+Changes: recolored, resized, and converted to transparent mipmapped BLP2/DXT5.

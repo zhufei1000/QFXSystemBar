@@ -1,5 +1,9 @@
 # QFXSystemBar
 
+## 1.16.6 (2026-12-05)
+
+- Give the Forever Legacy button its own shield icon in all four micro-menu styles. Legacy is enabled by default on Forever, and existing button preferences are respected.
+
 ## 1.16.5 (2026-12-04)
 
 - Declare Retail 12.1.7 (interface 120107) in all five TOCs and keep WoW: Forever 1.60.1 (16001) in the same package. The 12.1.5 declaration made the whole package show as out of date on 12.1.7 clients.

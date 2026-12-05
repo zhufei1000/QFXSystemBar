@@ -24,3 +24,9 @@ Macro icon: file-code by Paweł Kuna and contributors
 Source: https://tabler.io/icons/icon/file-code
 License: MIT
 Changes: recolored, resized, converted from SVG to transparent TGA and mipmapped BLP2/DXT5.
+
+Legacy icons by Paweł Kuna and contributors:
+- Tabler theme (Legacy.blp): https://github.com/tabler/tabler-icons/blob/main/icons/outline/shield-half.svg
+- ElvUI Wind theme (../Legacy.blp): https://github.com/tabler/tabler-icons/blob/main/icons/filled/shield.svg
+License: MIT
+Changes: recolored, resized, and converted to transparent mipmapped BLP2/DXT5.
