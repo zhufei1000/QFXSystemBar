@@ -206,13 +206,6 @@ do
         end
     end
 
-    local function OnBagButtonClick()
-        local openBags = ToggleAllBags
-        if openBags then
-            openBags()
-        end
-    end
-
     local AdjustMasterVolume, ShowVolumeButtonText, RequestBadgeUpdate, RefreshBadgeValue, UpdateButtonBadge
     local function OnVolumeButtonClick(self, mouseButton)
         local action = mouseButton or "LeftButton"
@@ -464,8 +457,9 @@ do
         ["labelKey"] = "Bags",
         ["tooltipKey"] = "Show the bags button.",
         ["badgeKey"] = "bags",
-        ["isSecure"] = false,
-        ["onClick"] = OnBagButtonClick,
+        ["isSecure"] = not (ns.Compat and ns.Compat.IsForever),
+        ["secureAction"] = "bags",
+        ["onClick"] = ns.Compat and ns.Compat.ToggleForeverBags,
     })
     AddMicroMenuButton({
         ["id"] = "Volume",
@@ -2431,6 +2425,11 @@ do
         end
 
         SetSecureClickAttribute(btn, "useOnKeyDown", false)
+
+        if def.secureAction == "bags" then
+            ns.Compat.ConfigureBagButton(btn)
+            return
+        end
 
         if def.secureAction == "macroWindow" then
             ConfigureMacroButton(btn)

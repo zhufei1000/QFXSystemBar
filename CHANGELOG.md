@@ -1,5 +1,10 @@
 # QFXSystemBar
 
+## 1.16.7 (2026-12-14)
+
+- On Retail 12.1.7, route the micro-menu bag icon and the info bar's free-slot shortcut through Blizzard's bag buttons. Opening bags directly from addon Lua could taint item slots and block right-click use with `ADDON_ACTION_FORBIDDEN` for `UseContainerItem`.
+- Outside combat, open missing bags or close the full set, including a separate reagent bag. During combat the micro-menu icon follows the native backpack button and the movable info bar's bag shortcut is unavailable. Forever keeps its existing behavior.
+
 ## 1.16.6 (2026-12-05)
 
 - Give the Forever Legacy button its own shield icon in all four micro-menu styles. Legacy is enabled by default on Forever, and existing button preferences are respected.

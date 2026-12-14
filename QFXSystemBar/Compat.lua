@@ -33,6 +33,76 @@ function Compat.GetTalentButtonName()
     return isForever and "TalentMicroButton" or "PlayerSpellsMicroButton"
 end
 
+-- Retail 12.1.7 reads isExtended at the start of every item click. Opening
+-- bags from addon Lua initializes that field under taint, even for normal
+-- slots. Let Blizzard's action template dispatch the player's click instead.
+-- Forever still uses the earlier item click handler.
+function Compat.ToggleForeverBags()
+    if isForever and ToggleAllBags then ToggleAllBags() end
+end
+
+local bagSlots = {
+    "CharacterBag0Slot", "CharacterBag1Slot", "CharacterBag2Slot",
+    "CharacterBag3Slot", "CharacterReagentBag0Slot",
+}
+
+local function GetBagClickMacro()
+    -- A modified click already has native semantics (Shift opens all by
+    -- default). A replacement bag UI should receive just one toggle.
+    local manager = ContainerFrameSettingsManager
+    local frames = ContainerFrameContainer and ContainerFrameContainer.ContainerFrames
+    if not MainMenuBarBackpackButton or not frames or not manager or not manager.IsUsingCombinedBags
+        or not C_Container or not C_Container.GetContainerNumSlots
+        or IsModifiedClick() or CursorHasItem()
+        or (issecurevariable and not issecurevariable("ToggleAllBags")) then return end
+
+    -- IsBagOpen can lazily populate Blizzard's shared container enumerator.
+    -- Read only the shown state and IDs of existing frames.
+    local open = {}
+    for _, frame in ipairs(frames) do
+        if frame:IsShown() then open[frame:GetID()] = true end
+    end
+    local combined = manager:IsUsingCombinedBags()
+    if combined and ContainerFrameCombinedBags then
+        open[0] = ContainerFrameCombinedBags:IsShown()
+    end
+    local clicks = {}
+    if not open[0] then clicks[1] = "/click MainMenuBarBackpackButton" end
+    for id, name in ipairs(bagSlots) do
+        if _G[name] and not open[id] and not manager:IsUsingCombinedBags(id)
+            and C_Container.GetContainerNumSlots(id) > 0 then
+            clicks[#clicks + 1] = "/click " .. name
+        end
+    end
+    -- The split backpack closes all bags. The combined one leaves a
+    -- separately displayed reagent bag open, so close that one as well.
+    if #clicks == 0 and combined and CharacterReagentBag0Slot and open[Enum.BagIndex.ReagentBag] then
+        return "/click CharacterReagentBag0Slot\n/click MainMenuBarBackpackButton"
+    end
+    if #clicks > 1 or (#clicks == 1 and open[0]) then return table.concat(clicks, "\n") end
+end
+
+function Compat.PrepareBagClick(btn)
+    if InCombatLockdown() then return end
+    local macro = GetBagClickMacro()
+    btn:SetAttribute("macrotext", macro)
+    btn:SetAttribute("type", macro and "macro" or (MainMenuBarBackpackButton and "click" or nil))
+end
+
+local function ResetBagClick(btn)
+    if InCombatLockdown() then return end
+    -- Never carry a list of previously closed bags into the next click.
+    btn:SetAttribute("macrotext", nil)
+    btn:SetAttribute("type", MainMenuBarBackpackButton and "click" or nil)
+end
+
+function Compat.ConfigureBagButton(btn)
+    btn:SetAttribute("clickbutton", MainMenuBarBackpackButton)
+    btn:SetScript("PreClick", Compat.PrepareBagClick)
+    btn:SetScript("PostClick", ResetBagClick)
+    ResetBagClick(btn)
+end
+
 function Compat.GetMenuLabelKey(id, fallback)
     if isForever and id == "PlayerSpells" then return "Talents" end
     if id == "SpellBook" then return "Spellbook" end

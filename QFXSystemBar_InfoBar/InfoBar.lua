@@ -2404,7 +2404,11 @@ local function HandleClick(id, button, owner)
             end
         elseif button == "LeftButton" then
             if showSlots then
-                if ToggleAllBags then SafeCall(ToggleAllBags) end
+                if ns.Compat.IsForever then
+                    ns.Compat.ToggleForeverBags()
+                elseif not BlockInCombat() then
+                    ns.Compat.PrepareBagClick(owner)
+                end
             else
                 if BlockInCombat() then return end
                 if ToggleCharacter then SafeCall(ToggleCharacter, "TokenFrame") end
@@ -2852,7 +2856,10 @@ local function CreateTextModule(slotKey, id)
     modules[slotKey] = modules[slotKey] or {}
     if modules[slotKey][id] then return modules[slotKey][id] end
 
-    local btn = CreateFrame("Button", nil, UIParent)
+    -- Keep the movable strip unprotected. Blizzard's out-of-combat action
+    -- template owns OnClick only for the Retail gold / free-slots cell.
+    local bagLauncher = id == "gold" and ns.Compat and not ns.Compat.IsForever
+    local btn = CreateFrame("Button", nil, UIParent, bagLauncher and "InsecureActionButtonTemplate" or nil)
     btn:SetFrameStrata("LOW")
     -- The button box is sized from the font (see GetInfoBarTextBoxHeight), so
     -- the vertical hit insets stay small; clicking still covers the strip plus
@@ -2906,7 +2913,18 @@ local function CreateTextModule(slotKey, id)
             StopInfoBarDrag(self.slotKey)
         end
     end)
-    btn:SetScript("OnMouseUp", function(self, button)
+    if bagLauncher then
+        btn:SetAttribute("useOnKeyDown", false)
+        btn:SetAttribute("clickbutton", MainMenuBarBackpackButton)
+        -- A drag released outside the cell may never deliver PreClick.
+        btn:SetScript("OnMouseDown", function(self) self.qfxInfoBarSuppressClick = nil end)
+        btn:SetScript("PostClick", function(self)
+            if InCombatLockdown() then return end
+            self:SetAttribute("type", nil)
+            self:SetAttribute("macrotext", nil)
+        end)
+    end
+    btn:SetScript(bagLauncher and "PreClick" or "OnMouseUp", function(self, button)
         if self.qfxInfoBarSuppressClick then
             self.qfxInfoBarSuppressClick = nil
             return
