@@ -33,4 +33,9 @@ available = { 201 }
 ns.RefreshRandomHearthstoneCache()
 assert(ns.PickRandomHearthstoneItemID("left") == 201, "explicit refresh did not replace the deck")
 assert(scans == 2, "explicit refresh did not rescan exactly once")
+available = { 301, 302 }
+ns._randomHearthstoneCacheDirty = true
+local refreshed = ns.PickRandomHearthstoneItemID("left")
+assert(refreshed == 301 or refreshed == 302, "dirty cache was not refreshed on the next draw")
+assert(scans == 3 and ns._randomHearthstoneCacheDirty == false, "event invalidation did not defer exactly one ownership scan")
 print("Random hearthstone deck tests passed")

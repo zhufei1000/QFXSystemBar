@@ -934,7 +934,7 @@ do
         local num = addons and addons.GetNumAddOns and addons.GetNumAddOns() or 0
         for i = 1, num do
             local name, title, _, loadable = addons.GetAddOnInfo(i)
-            if loadable then qfxMenuAddonInfo[#qfxMenuAddonInfo + 1] = { index = i, name = name, title = title or name, memory = 0 } end
+            if loadable then qfxMenuAddonInfo[#qfxMenuAddonInfo + 1] = { index = i, name = name, title = title or name, memory = 0, loaded = false } end
         end
     end
 
@@ -962,8 +962,9 @@ do
         if updateMemory then pcall(updateMemory) end
         local total = 0
         for _, data in ipairs(qfxMenuAddonInfo) do
-            if IsQFXMenuAddonLoaded(data.index) and getMemory then
-                data.memory = getMemory(data.index) or 0
+            data.loaded = IsQFXMenuAddonLoaded(data.index)
+            if data.loaded and getMemory then
+                data.memory = getMemory(data.name) or 0
                 total = total + data.memory
             else
                 data.memory = 0
@@ -1009,14 +1010,14 @@ do
         if expanded then
             GameTooltip:AddLine(" ")
             for _, data in ipairs(qfxMenuAddonInfo) do
-                if IsQFXMenuAddonLoaded(data.index) then
+                if data.loaded then
                     GameTooltip:AddDoubleLine(data.title, FormatQFXMenuMemory(data.memory), 1, 1, 1, .6, .8, 1)
                 end
             end
         else
             local loaded = 0
             for _, data in ipairs(qfxMenuAddonInfo) do
-                if IsQFXMenuAddonLoaded(data.index) then loaded = loaded + 1 end
+                if data.loaded then loaded = loaded + 1 end
             end
             if loaded > 0 then
                 local hiddenFmt = T("%d Hidden")
@@ -1489,14 +1490,20 @@ do
         if C_Timer and C_Timer.After then
             C_Timer.After(delay or 0.2, function()
                 badgeUpdatePending[kind] = nil
+                local previous = badgeValues[kind]
                 RefreshBadgeValue(kind)
-                UpdateBadgeTextsOnly(kind)
+                -- Bursty events often leave the displayed counter unchanged
+                -- (bag swaps, roster churn, durability events at 100%).
+                -- Skip FontString/color/shadow writes in that case; full
+                -- configuration refreshes still use UpdateAllBadges.
+                if kind == "all" or previous ~= badgeValues[kind] then UpdateBadgeTextsOnly(kind) end
                 if RefreshPulseTickerState then RefreshPulseTickerState() end
             end)
         else
             badgeUpdatePending[kind] = nil
+            local previous = badgeValues[kind]
             RefreshBadgeValue(kind)
-            UpdateBadgeTextsOnly(kind)
+            if kind == "all" or previous ~= badgeValues[kind] then UpdateBadgeTextsOnly(kind) end
             if RefreshPulseTickerState then RefreshPulseTickerState() end
         end
     end
@@ -1504,6 +1511,13 @@ do
     ns.RefreshMicroMenuBadges = function(refreshValues)
         UpdateAllBadges(refreshValues)
         if ns.UpdateMicroMenuEventRegistration then ns.UpdateMicroMenuEventRegistration() end
+    end
+
+    -- Settings-only light path for font/colour changes. Re-style the already
+    -- visible counters from cached values without rescanning durability, bags,
+    -- friends or guild and without re-anchoring every badge FontString.
+    ns.RefreshMicroMenuBadgeStyles = function()
+        UpdateBadgeTextsOnly("all")
     end
 
     -- -------------------------------------------------------------------
@@ -2313,6 +2327,34 @@ do
         UpdateButtonBadge(btn, def)
     end
 
+    -- Settings-only light path for icon and clock colour pickers. Recolour the
+    -- existing regions from the updated DB instead of rebuilding every button,
+    -- re-measuring clock widths or re-running secure placement each drag tick.
+    ns.RefreshMicroMenuColorTints = function()
+        RefreshClockTintCache()
+        for id, btn in pairs(qfxButtonPool or {}) do
+            local def = buttonDefByID[id]
+            if def and btn:IsShown() then
+                if def.isText then
+                    local r, g, b = clockTintRGB.r, clockTintRGB.g, clockTintRGB.b
+                    if btn.timeHour then btn.timeHour:SetTextColor(r, g, b) end
+                    if btn.timeMinute then btn.timeMinute:SetTextColor(r, g, b) end
+                    if btn.timeColonTop then btn.timeColonTop:SetColorTexture(r, g, b, 1) end
+                    if btn.timeColonBottom then btn.timeColonBottom:SetColorTexture(r, g, b, 1) end
+                elseif btn.mmIcon and not def.forceWhiteIcon then
+                    local r, g, b = ResolveIconTint()
+                    if r then
+                        btn.mmIcon:SetVertexColor(r, g, b)
+                    else
+                        btn.mmIcon:SetVertexColor(1, 1, 1)
+                    end
+                elseif btn.mmIcon then
+                    btn.mmIcon:SetVertexColor(1, 1, 1)
+                end
+            end
+        end
+    end
+
     local function CollectMenuButtonsForDisplay(db)
         local list = {}
         for _, def in ipairs(GetOrderedButtonDefs()) do
@@ -2754,12 +2796,12 @@ do
     local qfxLoginWatcher = CreateFrame("Frame")
     local microMenuRegisteredEvents = {}
 
-    local function RefreshHearthstoneCollection()
+    local function InvalidateHearthstoneCollection()
         if not ns.RefreshRandomHearthstoneCache then return end
-        local _, changed = ns.RefreshRandomHearthstoneCache()
-        if changed and ns.RefreshHearthstoneButtonMacros then
-            ns.RefreshHearthstoneButtonMacros()
-        end
+        -- Bag loot and toy updates arrive in bursts. Mark the owned-item cache
+        -- stale instead of scanning every hearthstone candidate on each event;
+        -- the next random click refreshes it before building its secure macro.
+        ns._randomHearthstoneCacheDirty = true
     end
 
     local function SetMicroMenuEvent(event, active)
@@ -2813,6 +2855,9 @@ do
     qfxLoginWatcher:RegisterEvent("ADDON_LOADED")
     qfxLoginWatcher:SetScript("OnEvent", function(_, event, isInitialLogin, isReloadingUI)
         if event == "ADDON_LOADED" then
+            -- A load-on-demand addon changes the hover list's loaded flags.
+            -- Invalidate the 30s snapshot so the next tooltip refresh shows it.
+            qfxMenuLastMemoryScan = nil
             local loadedAddon = isInitialLogin
             if (loadedAddon == "MeetingStone" or loadedAddon == "MeetingStoneEX" or loadedAddon == "GroupFinder" or loadedAddon == "PremadeGroupBoard" or loadedAddon == "LycheeGroup" or loadedAddon == "LycheeGroup_UI") and ShouldLoadMeetingStoneBridge() and ns.QueueMeetingStoneFloatingSync then
                 ns.QueueMeetingStoneFloatingSync()
@@ -2855,12 +2900,16 @@ do
         end
 
         if event == "BAG_UPDATE_DELAYED" then
-            RequestBadgeUpdate("bags", 0.1)
-            if microMenuRegisteredEvents.TOYS_UPDATED then RefreshHearthstoneCollection() end
-            if ns.RefreshConfigControls then ns.RefreshConfigControls() end
+            if IsBadgeEnabled("bags") and IsMenuButtonEnabled("isCustomMicroMenuBags") then
+                RequestBadgeUpdate("bags", 0.1)
+            end
+            if microMenuRegisteredEvents.TOYS_UPDATED then InvalidateHearthstoneCollection() end
+            -- Bag updates do not change any live settings widgets. Refreshing
+            -- the open configuration page here rebuilt every cached page on
+            -- each loot/sort event; explicit option changes already refresh it.
             return
         elseif event == "TOYS_UPDATED" then
-            RefreshHearthstoneCollection()
+            InvalidateHearthstoneCollection()
             return
         elseif event == "UPDATE_INVENTORY_DURABILITY" or event == "PLAYER_EQUIPMENT_CHANGED" or event == "MERCHANT_CLOSED" then
             -- Text-only refresh. Do not rebuild the micro menu or refresh icon textures.
@@ -2885,7 +2934,7 @@ do
             if IsInGuild and IsInGuild() and C_GuildInfo and C_GuildInfo.GuildRoster then pcall(C_GuildInfo.GuildRoster) end
             UpdateMicroMenuEventRegistration()
             C_Timer.After(1, function()
-                if ns.RefreshRandomHearthstoneCache then ns.RefreshRandomHearthstoneCache() end
+                if microMenuRegisteredEvents.TOYS_UPDATED and ns.RefreshRandomHearthstoneCache then ns.RefreshRandomHearthstoneCache() end
                 RequestMicroMenuRefresh()
             end)
             C_Timer.After(1.2, function() RequestBadgeUpdate("all", 0) end)

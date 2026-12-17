@@ -287,10 +287,17 @@ local function EnsurePreviewFrame()
         self:SetPoint("TOP", UIParent, "TOP", x, y)
         self:StartMoving()
         previewDragging = true
-        self:SetScript("OnUpdate", function(activePreview)
+        local coordinateAge = 0
+        self:SetScript("OnUpdate", function(activePreview, elapsed)
+            -- The preview owns the live drag. Do not re-anchor the protected
+            -- target or touch its event registration on every frame; apply
+            -- the final position once on release. Coordinate text is feedback
+            -- only, so 20 Hz is smooth and avoids a SetText/format each frame.
+            coordinateAge = coordinateAge + (elapsed or 0)
+            if coordinateAge < 0.05 then return end
+            coordinateAge = 0
             local currentX, currentY = Module:GetTopCenterOffsetRelativeToUIParent(activePreview)
             if not IsFiniteNumber(currentX) or not IsFiniteNumber(currentY) then return end
-            ApplyPositionData({ mode = "custom", x = currentX, y = currentY }, false, false, false)
             Module:RefreshCoordinateText(nil, currentX, currentY)
         end)
     end)

@@ -413,6 +413,7 @@ end
 
 function ns.RefreshRandomHearthstoneCache()
     -- Cache ownership; usability and cooldowns are checked when choosing.
+    ns._randomHearthstoneCacheDirty = false
     local available = ns.GetAvailableRandomHearthstones()
     local previous = ns._availableRandomHearthstones
     local changed = not previous or #previous ~= #available
@@ -432,7 +433,10 @@ function ns.RefreshRandomHearthstoneCache()
 end
 
 function ns.PickRandomHearthstoneItemID(randomKey)
-    local owned = ns._availableRandomHearthstones or ns.RefreshRandomHearthstoneCache()
+    local owned = ns._availableRandomHearthstones
+    if not owned or ns._randomHearthstoneCacheDirty then
+        owned = ns.RefreshRandomHearthstoneCache()
+    end
     local available, usable = {}, {}
     for _, itemID in ipairs(owned) do
         if ns.IsRandomHearthstoneUsable(itemID, true) then

@@ -32,12 +32,34 @@ local function MicroMenuChanged()
     if ns.OnMicroMenuChanged then ns.OnMicroMenuChanged() end
 end
 
+local function MicroMenuColorChanged()
+    -- Icon/clock colour changes only recolour existing regions. Avoid the
+    -- full per-frame micro-menu rebuild while dragging a colour picker.
+    if ns.RefreshMicroMenuColorTints then
+        ns.RefreshMicroMenuColorTints()
+    else
+        MicroMenuChanged()
+    end
+end
+
 local function PositionChanged()
     if ns.OnMicroMenuPositionChanged then ns.OnMicroMenuPositionChanged() end
 end
 
 local function BadgeTextChanged()
     if ns.RefreshMicroMenuBadges then ns.RefreshMicroMenuBadges(true) end
+    if ns.RefreshMenuFPSBadge then ns.RefreshMenuFPSBadge() end
+end
+
+local function BadgeStyleChanged()
+    -- Font size and colour changes do not alter the counter values. Re-style
+    -- visible counters from the existing cache instead of scanning durability,
+    -- bag slots, friends and guild on every slider/colour-picker tick.
+    if ns.RefreshMicroMenuBadgeStyles then
+        ns.RefreshMicroMenuBadgeStyles()
+    elseif ns.RefreshMicroMenuBadges then
+        ns.RefreshMicroMenuBadges(false)
+    end
     if ns.RefreshMenuFPSBadge then ns.RefreshMenuFPSBadge() end
 end
 
@@ -103,15 +125,6 @@ for _, item in ipairs(ns.ButtonList) do
     item.name = item.labelKey
     item.tooltip = item.tooltipKey
 end
-local function CopyDefaultButtonOrder()
-    local order = {}
-    for _, item in ipairs(ns.ButtonList) do
-        order[#order + 1] = item.id
-    end
-    return order
-end
-
-ns.GetDefaultMicroMenuButtonOrder = CopyDefaultButtonOrder
 
 ns.GeneralOptions = {
     {
@@ -288,7 +301,7 @@ ns.IconOptions = {
                 { value = "custom", textKey = "Custom Color" },
             }
         end,
-        onChange = MicroMenuChanged,
+        onChange = MicroMenuColorChanged,
     },
     {
         type = "color",
@@ -296,7 +309,7 @@ ns.IconOptions = {
         nameKey = "Icon Custom Color",
         default = ns.defaults.customMicroMenuIconCustomColor,
         tooltipKey = "Choose the custom color used by micro menu icons.",
-        onChange = MicroMenuChanged,
+        onChange = MicroMenuColorChanged,
     },
     {
         type = "slider",
@@ -342,7 +355,7 @@ ns.ClockOptions = {
                 { value = "custom", textKey = "Custom Color" },
             }
         end,
-        onChange = MicroMenuChanged,
+        onChange = MicroMenuColorChanged,
     },
     {
         type = "color",
@@ -350,7 +363,7 @@ ns.ClockOptions = {
         nameKey = "Clock Custom Color",
         default = ns.defaults.customMicroMenuClockCustomColor,
         tooltipKey = "Choose the custom color used by the clock text.",
-        onChange = MicroMenuChanged,
+        onChange = MicroMenuColorChanged,
     },
     {
         type = "checkbox",
@@ -457,7 +470,7 @@ ns.BadgeOptions = {
         max = 32,
         step = 1,
         tooltipKey = "Adjust the text size on micro menu buttons, including FPS and latency. Clock and info bar text sizes are configured separately.",
-        onChange = BadgeTextChanged,
+        onChange = BadgeStyleChanged,
     },
     {
         type = "dropdown",
@@ -472,7 +485,7 @@ ns.BadgeOptions = {
                 { value = "custom", textKey = "Custom Color" },
             }
         end,
-        onChange = BadgeTextChanged,
+        onChange = BadgeStyleChanged,
     },
     {
         type = "color",
@@ -480,7 +493,7 @@ ns.BadgeOptions = {
         nameKey = "Extra Text Custom Color",
         default = ns.defaults.customMicroMenuBadgeCustomColor,
         tooltipKey = "Choose the custom color used by button extra text.",
-        onChange = BadgeTextChanged,
+        onChange = BadgeStyleChanged,
     },
     {
         type = "checkbox",
@@ -728,7 +741,7 @@ local function MakeInfoBarSideOptions(slotKey, optionSuffix, titleKey, enableTit
             nameKey = "Info Bar Height",
             default = ns.defaults[heightKey],
             min = 12,
-            max = 40,
+            max = 80,
             step = 1,
             tooltipKey = "Adjust this info bar height.",
             onChange = InfoBarChanged,

@@ -27,10 +27,11 @@ local MAX_INFOBAR_ITEMS_PER_BAR = 5
 local INFOBAR_ICON_SIZE = 18
 local INFOBAR_ICON_GAP = 3
 -- Text buttons clip their children, and the text fills the button box. A
--- font's rendered line box grows both with its point size and with glyph
--- fallback (a Latin-only EUI font renders CJK through a taller fallback
--- face), so the box is sized from the font size rather than the strip height:
--- at least 1.9x the font size plus outline room, never smaller than the strip.
+-- font's rendered line box can be taller than a linear estimate, especially
+-- for CJK fallback faces at particular point sizes. LayoutInfoBarModules uses
+-- the FontString's measured GetStringHeight() when available; the 1.9x plus
+-- outline-room formula remains the fallback/minimum. The box is never capped
+-- to the strip height, so the user's background height never restricts font size.
 local function GetInfoBarTextBoxHeight(stripHeight, fontSize)
     local minTextHeight = math.ceil((tonumber(fontSize) or 12) * 1.9) + 4
     if minTextHeight < (stripHeight or 0) then return stripHeight end
@@ -1572,7 +1573,7 @@ local function BuildAddonList()
     local num = addons and addons.GetNumAddOns and addons.GetNumAddOns() or 0
     for i = 1, num do
         local name, title, _, loadable = addons.GetAddOnInfo(i)
-        if loadable then addonInfo[#addonInfo + 1] = { index = i, name = name, title = title or name, memory = 0, cpu = 0 } end
+        if loadable then addonInfo[#addonInfo + 1] = { index = i, name = name, title = title or name, memory = 0, cpu = 0, loaded = false } end
     end
 end
 
@@ -1607,8 +1608,9 @@ local function UpdateAddonMemory()
     if updateMemory then pcall(updateMemory) end
     local total = 0
     for _, data in ipairs(addonInfo) do
-        if IsAddonLoaded(data.index) and getMemory then
-            data.memory = getMemory(data.index) or 0
+        data.loaded = IsAddonLoaded(data.index)
+        if data.loaded and getMemory then
+            data.memory = getMemory(data.name) or 0
             total = total + data.memory
         else
             data.memory = 0
@@ -1633,8 +1635,9 @@ local function UpdateAddonCPU()
     if updateCPU then pcall(updateCPU) end
     local total = 0
     for _, data in ipairs(addonInfo) do
-        if IsAddonLoaded(data.index) and getCPU then
-            data.cpu = getCPU(data.index) or 0
+        data.loaded = IsAddonLoaded(data.index)
+        if data.loaded and getCPU then
+            data.cpu = getCPU(data.name) or 0
             total = total + data.cpu
         else
             data.cpu = 0
@@ -1644,6 +1647,14 @@ local function UpdateAddonCPU()
     addonInfoSort = "cpu"
     cachedCPUTotal = total
     return total
+end
+
+-- A load-on-demand addon changes only the loaded flags in the cached addon
+-- snapshot. Invalidate both timestamps so the next hover tick rescans once
+-- instead of asking IsAddOnLoaded for every addon on every second.
+function ns.InvalidateInfoBarAddonSnapshot()
+    lastMemoryScan = nil
+    lastCPUScan = nil
 end
 
 local function SetTooltipOwner(owner)
@@ -1831,7 +1842,7 @@ ShowSystemTooltip = function(owner)
     if showCPUData then
         local passed = math.max(1, (GetTime and GetTime() or 0) - loginTime)
         for _, data in ipairs(addonInfo) do
-            if IsAddonLoaded(data.index) then
+            if data.loaded then
                 shown = shown + 1
                 if shown <= maxShown then
                     GameTooltip:AddDoubleLine(data.title, string.format("%.3f ms", (data.cpu or 0) / passed), 1, 1, 1, .6, .8, 1)
@@ -1840,7 +1851,7 @@ ShowSystemTooltip = function(owner)
         end
     else
         for _, data in ipairs(addonInfo) do
-            if IsAddonLoaded(data.index) then
+            if data.loaded then
                 shown = shown + 1
                 if shown <= maxShown then
                     GameTooltip:AddDoubleLine(data.title, FormatMemory(data.memory), 1, 1, 1, .6, .8, 1)
@@ -2452,7 +2463,7 @@ end
 local function GetBarHeight(slotKey)
     local slot = GetSlot(slotKey)
     local default = (ns.defaults and slot and ns.defaults[slot.heightKey]) or DEFAULT_INFOBAR_HEIGHT
-    return ClampNumber(slot and DB()[slot.heightKey], 12, 40, default)
+    return ClampNumber(slot and DB()[slot.heightKey], 12, 80, default)
 end
 
 local function GetInfoBarFontSize()
@@ -2861,14 +2872,14 @@ local function CreateTextModule(slotKey, id)
     local bagLauncher = id == "gold" and ns.Compat and not ns.Compat.IsForever
     local btn = CreateFrame("Button", nil, UIParent, bagLauncher and "InsecureActionButtonTemplate" or nil)
     btn:SetFrameStrata("LOW")
-    -- The button box is sized from the font (see GetInfoBarTextBoxHeight), so
-    -- the vertical hit insets stay small; clicking still covers the strip plus
-    -- the original padding.
+    -- The text box is measured from its rendered font and the button's child
+    -- clipping stays disabled; oversized content remains visible so the user
+    -- can adjust Info Bar Width/Height instead of losing glyph edges.
     btn:SetHitRectInsets(0, 0, -4, -4)
     btn:RegisterForClicks("AnyUp")
     btn:RegisterForDrag("LeftButton")
     btn:EnableMouse(true)
-    if btn.SetClipsChildren then btn:SetClipsChildren(true) end
+    if btn.SetClipsChildren then btn:SetClipsChildren(false) end
     btn.text = btn:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
     btn.text:SetPoint("CENTER")
     btn.text:SetJustifyH("CENTER")
@@ -3340,6 +3351,179 @@ local function HideSlotModules(slotKey)
     end
 end
 
+-- Size text cells from the actual rendered string instead of clipping them
+-- inside an equal-width share of the strip. LayoutInfoBarModules uses a 2 px
+-- per-side FontString inset; this 5 px requirement covers both insets and
+-- the 1 px outline without pricing every short label a full left/right gutter.
+local INFOBAR_TEXT_HORIZONTAL_PADDING = 5
+
+local function GetInfoBarTextWidth(btn)
+    local text = btn and btn.text
+    if not text then return 0 end
+    if text.IsShown and not text:IsShown() then return 0 end
+    local width = 0
+    if text.GetUnboundedStringWidth then
+        width = text:GetUnboundedStringWidth() or 0
+    elseif text.GetStringWidth then
+        width = text:GetStringWidth() or 0
+    end
+    width = tonumber(width) or 0
+    if width <= 0 then return 0 end
+    return math.ceil(width) + INFOBAR_TEXT_HORIZONTAL_PADDING
+end
+
+local function LayoutInfoBarModules(slotKey, visible, totalSpan)
+    local bar = bars[slotKey]
+    local slot = GetSlot(slotKey)
+    if not bar or not slot then return end
+    local width = GetBarWidth(slotKey)
+    local height = GetBarHeight(slotKey)
+    local baseBoxHeight = GetInfoBarTextBoxHeight(height, GetInfoBarFontSize())
+    local textInset = 2
+
+    -- Narrow cells keep at least 46 px so the 18 px icon and its number stay
+    -- readable; ordinary cells divide the remaining width. Every assigned
+    -- width still adds up to the strip width, so cells never overlap and
+    -- never spill past the edge.
+    local narrowCount, narrowSpan = 0, 0
+    for _, btn in ipairs(visible) do
+        local span = btn.qfxInfoBarSpan or 1
+        if span < 1 then
+            narrowCount = narrowCount + 1
+            narrowSpan = narrowSpan + span
+        end
+    end
+    local unitWidth = width / totalSpan
+    local narrowWidth = 0
+    if narrowCount > 0 then
+        narrowWidth = math.max(narrowSpan * unitWidth / narrowCount, 46)
+        if narrowCount * narrowWidth > width then narrowWidth = width / narrowCount end
+    end
+    local ordinarySpan = totalSpan - narrowSpan
+    local ordinaryUnit = 0
+    if ordinarySpan > 0 then
+        ordinaryUnit = math.max(0, width - narrowCount * narrowWidth) / ordinarySpan
+    end
+
+    -- Start from the existing weighted grid. A short label may lend only its
+    -- unused padding to a longer label that would otherwise clip; unmeasured
+    -- icons/crests keep their grid share. When the measured text itself is
+    -- wider than the strip, keep every text cell at its full measured width
+    -- (and fixed icons at their shares): the row extends past the editable
+    -- background until the user raises Info Bar Width, with no clipped cells
+    -- and no overlapping neighbours. Width slider maximum is 900 px.
+    local baseWidths, needs, measured = {}, {}, {}
+    local totalNeed, totalDeficit, measuredNeed = 0, 0, 0
+    for index, btn in ipairs(visible) do
+        local span = btn.qfxInfoBarSpan or 1
+        local baseWidth = span < 1 and narrowWidth or span * ordinaryUnit
+        baseWidths[index] = baseWidth
+        local need = GetInfoBarTextWidth(btn)
+        if need > 0 then
+            measured[index] = true
+            measuredNeed = measuredNeed + need
+        else
+            need = baseWidth
+        end
+        needs[index] = need
+        totalNeed = totalNeed + need
+        if need > baseWidth then totalDeficit = totalDeficit + (need - baseWidth) end
+    end
+
+    local widths = baseWidths
+    if totalDeficit > 0 and totalNeed <= width + 0.0001 then
+        local remaining = width - totalNeed
+        local totalSlack = width - totalNeed + totalDeficit
+        widths = {}
+        for index, btn in ipairs(visible) do
+            local need, baseWidth = needs[index], baseWidths[index]
+            if need > baseWidth then
+                widths[index] = need
+            else
+                widths[index] = need + (baseWidth - need) * (remaining / totalSlack)
+            end
+        end
+    elseif totalDeficit > 0 and measuredNeed > 0 then
+        -- The strip itself is too narrow for every measured label plus the
+        -- fixed icon shares. Keep every text cell at its full measured width
+        -- and let the row/background be enlarged by the Width slider; silently
+        -- compressing the cells here would only bring clipped labels back on
+        -- a fully editable bar. Cells stay contiguous without overlapping.
+        widths = {}
+        for index, btn in ipairs(visible) do
+            if measured[index] then
+                widths[index] = needs[index]
+            else
+                widths[index] = baseWidths[index]
+            end
+        end
+    end
+
+    local leftOffset = 0
+    for index, btn in ipairs(visible) do
+        local btnWidth = widths[index] or baseWidths[index] or 0
+        local textBoxHeight = baseBoxHeight
+        if measured[index] and btn.text.GetStringHeight then
+            -- Rasterized line height is not strictly linear with point size
+            -- for fallback faces; use the real metric so sizes 13/14 cannot
+            -- fall below the 1.9x estimate and be clipped by the child rect.
+            local renderedHeight = tonumber(btn.text:GetStringHeight()) or 0
+            if renderedHeight > 0 then
+                textBoxHeight = math.max(textBoxHeight, math.ceil(renderedHeight) + 4)
+            end
+        end
+
+        btn:SetParent(bar)
+        if bar.GetFrameLevel and btn.SetFrameLevel then btn:SetFrameLevel((bar:GetFrameLevel() or 0) + 5) end
+        btn:ClearAllPoints()
+        -- Each text box is sized from its own rendered font metrics (not from
+        -- the strip's editable background height); the strip can be taller
+        -- or shorter without changing the font size or cropping the label.
+        btn:SetSize(btnWidth, textBoxHeight)
+        if btn.SetClipsChildren then
+            -- Never clip a label or icon to its per-item cell. Measured cells
+            -- are already wide/tall enough for normal use; if the whole strip
+            -- is narrower/taller than its content, leave the text visible so
+            -- the user can enlarge the info bar instead of losing glyphs.
+            btn:SetClipsChildren(false)
+        end
+        btn:SetPoint("LEFT", bar, "LEFT", leftOffset, 0)
+        btn.text:ClearAllPoints()
+        -- Make every info item use its own measured cell and fill the button
+        -- box (strip height plus headroom). TOP/BOTTOM anchors plus vertical
+        -- middle justification keep all labels visually centered on the
+        -- background strip.
+        btn.text:SetPoint("TOPLEFT", btn, "TOPLEFT", textInset, 0)
+        btn.text:SetPoint("BOTTOMRIGHT", btn, "BOTTOMRIGHT", -textInset, 0)
+        btn.text:SetSize(math.max(1, btnWidth - textInset * 2), textBoxHeight)
+        btn.text:SetJustifyH("CENTER")
+        if btn.text.SetJustifyV then btn.text:SetJustifyV("MIDDLE") end
+        btn:Show()
+        leftOffset = leftOffset + btnWidth
+        if btn.id == "meetingstone" then
+            HideMeetingStoneFloatingPanel()
+        end
+    end
+end
+
+local function ReflowSlotModuleGeometry(slotKey)
+    local bar = bars[slotKey]
+    local slot = GetSlot(slotKey)
+    if not bar or not slot or not IsSlotEnabled(slotKey) then return end
+    local visible, totalSpan = {}, 0
+    for _, id in ipairs(GetOrderForSlot(slotKey)) do
+        if IsItemEnabled(slotKey, id) then
+            local btn = modules[slotKey] and modules[slotKey][id]
+            if btn and btn.qfxInfoBarSpan and btn:IsShown() then
+                visible[#visible + 1] = btn
+                totalSpan = totalSpan + (btn.qfxInfoBarSpan or 1)
+            end
+        end
+    end
+    if #visible == 0 or totalSpan <= 0 then return end
+    LayoutInfoBarModules(slotKey, visible, totalSpan)
+end
+
 local function ShouldUpdateInfoBarID(id, filter)
     if not filter then return true end
     if type(filter) == "string" then return id == filter end
@@ -3421,12 +3605,16 @@ end
 local function UpdateOneInfoBarText(btn, id, forceStyle, textCache)
     if not btn or not btn.text then return false end
     ApplyInfoBarTextStyle(btn, forceStyle)
-    if id == "meetingstone" and ns.RefreshLycheeInfoBarHost and ns.RefreshLycheeInfoBarHost(btn) then return true end
-    if UpdateInfoBarIconTextures(btn, id) then return true end
+    if id == "meetingstone" and ns.RefreshLycheeInfoBarHost and ns.RefreshLycheeInfoBarHost(btn) then
+        btn.qfxInfoBarMeasuredWidth = nil
+        return true, false
+    end
+    if UpdateInfoBarIconTextures(btn, id) then
+        btn.qfxInfoBarMeasuredWidth = nil
+        return true, false
+    end
     HideInfoBarIconTextures(btn)
     local func = textFuncs[id]
-    -- Text-only refresh: equal-width cell geometry is owned by
-    -- AnchorSlotModules(), so never resize or re-anchor here.
     local text = textCache and id ~= "zone" and textCache[id] or nil
     if text == nil then
         text = func and func(btn) or id
@@ -3437,26 +3625,45 @@ local function UpdateOneInfoBarText(btn, id, forceStyle, textCache)
     if forceStyle or btn.qfxInfoBarText ~= text then
         btn.text:SetText(text)
         btn.qfxInfoBarText = text
+        local measuredWidth = GetInfoBarTextWidth(btn)
+        local widthChanged = btn.qfxInfoBarMeasuredWidth ~= measuredWidth
+        btn.qfxInfoBarMeasuredWidth = measuredWidth
+        return true, widthChanged
     end
-    return true
+    return true, false
 end
 
 local function UpdateTexts(filter, forceStyle)
-    local updated = false
+    local updated, layoutChanged, changedSlots = false, false, nil
     local textCache = {}
     for slotKey, byID in pairs(modules) do
         for id, btn in pairs(byID) do
             if ShouldUpdateInfoBarID(id, filter) and IsSlotEnabled(slotKey) and IsItemEnabled(slotKey, id) then
-                updated = UpdateOneInfoBarText(btn, id, forceStyle, textCache) or updated
+                local oneUpdated, widthChanged = UpdateOneInfoBarText(btn, id, forceStyle, textCache)
+                updated = oneUpdated or updated
+                if widthChanged then
+                    layoutChanged = true
+                    changedSlots = changedSlots or {}
+                    changedSlots[slotKey] = true
+                end
             end
         end
     end
-    return updated
+    return updated, layoutChanged, changedSlots
 end
 
 local function RefreshInfoBarTextOnly(filter)
     if DB().isInfoBar ~= true then return false end
-    return UpdateTexts(filter, false)
+    local updated, layoutChanged, changedSlots = UpdateTexts(filter, false)
+    if updated and layoutChanged then
+        -- A ticker refresh for one item changes at most the strip that owns
+        -- it. Reflow only those strips instead of re-measuring every enabled
+        -- info bar because one label gained or lost a digit.
+        for slotKey in pairs(changedSlots or ns.InfoBarSlots or {}) do
+            if IsSlotEnabled(slotKey) then ReflowSlotModuleGeometry(slotKey) end
+        end
+    end
+    return updated
 end
 
 -- Re-applies every EUI-dependent visual: bar body/rails, item text (the font
@@ -3470,8 +3677,13 @@ local function ApplyEuiLooks()
     end
     -- UpdateTexts already filters to enabled slots/items and forces the text
     -- style, so disabled items are not re-queried just because the EUI look
-    -- changed.
-    UpdateTexts(nil, true)
+    -- changed. A new font can change measured widths without changing strings.
+    local _, layoutChanged, changedSlots = UpdateTexts(nil, true)
+    if layoutChanged then
+        for slotKey in pairs(changedSlots or ns.InfoBarSlots or {}) do
+            if IsSlotEnabled(slotKey) then ReflowSlotModuleGeometry(slotKey) end
+        end
+    end
     ApplyInfoBarVolumePanelSkin()
     if ns.RefreshConfigControls then ns.RefreshConfigControls() end
 end
@@ -3506,7 +3718,12 @@ local function RefreshInfoBarItems(filter)
     EnsureInfoBarDefaults()
     CreateBars()
     EnsureModules()
-    UpdateTexts(filter, true)
+    local _, layoutChanged, changedSlots = UpdateTexts(filter, true)
+    if layoutChanged then
+        for slotKey in pairs(changedSlots or ns.InfoBarSlots or {}) do
+            if IsSlotEnabled(slotKey) then ReflowSlotModuleGeometry(slotKey) end
+        end
+    end
 end
 
 RefreshInfoBarItem = function(id)
@@ -3575,78 +3792,7 @@ local function AnchorSlotModules(slotKey)
         end
     end
     if #visible == 0 or totalSpan <= 0 then return end
-
-    local width = GetBarWidth(slotKey)
-    local height = GetBarHeight(slotKey)
-    local textBoxHeight = GetInfoBarTextBoxHeight(height, GetInfoBarFontSize())
-
-    -- Narrow cells keep at least 46 px so the 18 px icon and its number stay
-    -- readable; ordinary cells divide the remaining width. Every assigned
-    -- width still adds up to the strip width, so cells never overlap and
-    -- never spill past the edge.
-    local narrowCount, narrowSpan = 0, 0
-    for _, btn in ipairs(visible) do
-        local span = btn.qfxInfoBarSpan or 1
-        if span < 1 then
-            narrowCount = narrowCount + 1
-            narrowSpan = narrowSpan + span
-        end
-    end
-    local unitWidth = width / totalSpan
-    local narrowWidth = 0
-    if narrowCount > 0 then
-        narrowWidth = math.max(narrowSpan * unitWidth / narrowCount, 46)
-        if narrowCount * narrowWidth > width then narrowWidth = width / narrowCount end
-    end
-    local ordinarySpan = totalSpan - narrowSpan
-    local ordinaryUnit = 0
-    if ordinarySpan > 0 then
-        ordinaryUnit = math.max(0, width - narrowCount * narrowWidth) / ordinarySpan
-    end
-
-    local leftOffset = 0
-    for _, btn in ipairs(visible) do
-        local span = btn.qfxInfoBarSpan or 1
-        -- Narrow cells share the crest width; ordinary cells split the width
-        -- left over after the narrow cells. ordinaryUnit is always positive
-        -- when an ordinary cell exists: the narrow width is clamped to the
-        -- strip, and 46 px times the five crests cannot exceed a 260 px bar.
-        local btnWidth
-        if span < 1 then
-            btnWidth = narrowWidth
-        else
-            btnWidth = span * ordinaryUnit
-        end
-
-        btn:SetParent(bar)
-        if bar.GetFrameLevel and btn.SetFrameLevel then btn:SetFrameLevel((bar:GetFrameLevel() or 0) + 5) end
-        btn:ClearAllPoints()
-        -- Font-size-driven box keeps tall font metrics (EUI font, outline and
-        -- CJK fallback glyphs) from being clipped by SetClipsChildren; the
-        -- button stays vertically centered on the strip.
-        btn:SetSize(btnWidth, textBoxHeight)
-        if btn.SetClipsChildren then
-            local isIconItem = btn.id == "profession" or btn.id == "secondaryprofession" or btn.id == "mount"
-                or span < 1
-            btn:SetClipsChildren(not isIconItem)
-        end
-        btn:SetPoint("LEFT", bar, "LEFT", leftOffset, 0)
-        btn.text:ClearAllPoints()
-        -- Make every info item use its own cell and fill the button box
-        -- (strip height plus headroom). TOP/BOTTOM anchors plus vertical
-        -- middle justification keep all labels visually centered on the
-        -- background strip.
-        btn.text:SetPoint("TOPLEFT", btn, "TOPLEFT", 4, 0)
-        btn.text:SetPoint("BOTTOMRIGHT", btn, "BOTTOMRIGHT", -4, 0)
-        btn.text:SetSize(math.max(1, btnWidth - 8), textBoxHeight)
-        btn.text:SetJustifyH("CENTER")
-        if btn.text.SetJustifyV then btn.text:SetJustifyV("MIDDLE") end
-        btn:Show()
-        leftOffset = leftOffset + btnWidth
-        if btn.id == "meetingstone" then
-            HideMeetingStoneFloatingPanel()
-        end
-    end
+    LayoutInfoBarModules(slotKey, visible, totalSpan)
 end
 
 function ns.RefreshInfoBars()
@@ -3862,6 +4008,7 @@ local function RegisterEvents()
         end
 
         if event == "ADDON_LOADED" then
+            if ns.InvalidateInfoBarAddonSnapshot then ns.InvalidateInfoBarAddonSnapshot() end
             if name == "MeetingStone" or name == "MeetingStoneEX" or name == "GroupFinder" or name == "PremadeGroupBoard" or name == "LycheeGroup" or name == "LycheeGroup_UI" then
                 RefreshInfoBarItem("meetingstone")
                 if ns.QueueMeetingStoneFloatingSync then

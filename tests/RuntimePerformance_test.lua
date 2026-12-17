@@ -79,16 +79,16 @@ assert(tickers[2].cancelled, "visibility fallback did not stop a hidden ticker")
 
 -- The FPS hover tooltip reuses its 30s memory snapshot without sorting every
 -- second. Switching CPU/memory still restores the right ordering immediately.
-local clock, sorts, memoryScans = 1, 0, 0
+local clock, sorts, memoryScans, loadedChecks = 1, 0, 0, 0
 env.GetTime = function() return clock end
 env.wipe = function(value) for key in pairs(value) do value[key] = nil end end
 env.C_AddOns = {
     GetNumAddOns = function() return 2 end,
     GetAddOnInfo = function(index) return "Addon" .. index, "Title" .. index, "", true end,
-    IsAddOnLoaded = function() return true end,
+    IsAddOnLoaded = function() loadedChecks = loadedChecks + 1; return true end,
     UpdateAddOnMemoryUsage = function() memoryScans = memoryScans + 1 end,
-    GetAddOnMemoryUsage = function(index) return index * 10 end,
-    GetAddOnCPUUsage = function(index) return (3 - index) * 10 end,
+    GetAddOnMemoryUsage = function(name) assert(type(name) == "string"); return name == "Addon1" and 10 or 20 end,
+    GetAddOnCPUUsage = function(name) assert(type(name) == "string"); return name == "Addon1" and 20 or 10 end,
 }
 env.table = setmetatable({ sort = function(...) sorts = sorts + 1; return table.sort(...) end }, { __index = table })
 local ensureSlot = upvalue(upvalue(ns.RefreshInfoBars, "EnsureModules"), "EnsureSlotModules")
@@ -105,17 +105,67 @@ assert(sorts == 3 and memoryScans == 1 and addonInfo[1].index == 2)
 clock = 32
 memory()
 assert(sorts == 4 and memoryScans == 2)
+cpu()
+local checksAfterWarm = loadedChecks
+memory(); cpu()
+assert(loadedChecks == checksAfterWarm, "cached tooltip refresh re-queried every addon's loaded state")
+local infoBarSource = assert(io.open("QFXSystemBar_InfoBar/InfoBar.lua", "rb")):read("*a")
+assert(infoBarSource:find("if data.loaded then", 1, true) and not infoBarSource:find("if IsAddonLoaded(data.index) then", 1, true),
+    "tooltip row rendering still polled each addon's loaded state every second")
 local coreFile = assert(io.open("QFXSystemBar/QFXSystemBar.lua", "rb"))
 local core = coreFile:read("*a"):gsub("\r\n", "\n")
 coreFile:close()
 local memoryCode = assert(core:match("    local qfxMenuAddonInfo = {}\n(.-)\n    local function ShowGameMenuTooltip"))
 local menuMemory = assert(load("local qfxMenuAddonInfo = {}\n" .. memoryCode .. "\nreturn UpdateQFXMenuAddonMemory", "menu memory cache", "t", env))()
-sorts, memoryScans = 0, 0
+sorts, memoryScans, loadedChecks = 0, 0, 0
 for _ = 1, 20 do assert(menuMemory() == 30) end
-assert(sorts == 1 and memoryScans == 1, "menu hover re-sorted an unchanged memory snapshot")
+assert(sorts == 1 and memoryScans == 1 and loadedChecks == 2, "menu hover re-sorted or re-polled an unchanged memory snapshot")
 clock = 63
 menuMemory()
-assert(sorts == 2 and memoryScans == 2)
+assert(sorts == 2 and memoryScans == 2 and loadedChecks == 4)
+
+-- Repeated bag events must not scan every owned hearthstone candidate or
+-- refresh the bag badge while that badge/button is disabled. Badge refreshes
+-- also skip unchanged values, and the settings copy of the default button
+-- order is gone so Defaults.lua is the only source.
+local bagEvent = assert(core:match('if event == "BAG_UPDATE_DELAYED" then(.-)return'))
+assert(bagEvent:find('IsBadgeEnabled("bags")', 1, true) and bagEvent:find("InvalidateHearthstoneCollection", 1, true),
+    "bag event still refreshes a disabled badge or scans the hearthstone collection")
+assert(not bagEvent:find("RefreshRandomHearthstoneCache", 1, true), "bag burst still performs an ownership scan")
+assert(not bagEvent:find("RefreshConfigControls", 1, true), "bag burst still rebuilds every cached settings page")
+assert(core:find("previous ~= badgeValues[kind]", 1, true), "unchanged badge values still rewrite their FontStrings")
+local optionsSource = assert(io.open("QFXSystemBar_Config/Options.lua", "rb")):read("*a")
+assert(not optionsSource:find("ns.GetDefaultMicroMenuButtonOrder =", 1, true),
+    "Config still duplicates the default button-order getter owned by Defaults")
+
+-- Dragging the top-center preview must not re-anchor the protected target on
+-- every frame; coordinate feedback is throttled and the final apply happens
+-- once in OnDragStop.
+local topSource = assert(io.open("QFXSystemBar/TopCenterWidget.lua", "rb")):read("*a")
+local dragBlock = assert(topSource:match('SetScript%("OnDragStart".-SetScript%("OnDragStop"'))
+assert(not dragBlock:find("ApplyPositionData", 1, true), "preview drag re-applied the protected anchor every frame")
+assert(dragBlock:find("coordinateAge < 0.05", 1, true), "preview drag lost its coordinate throttling")
+
+-- Drag-time colour edits in the settings panel must not rebuild the page or
+-- re-run full count scans / button reconstruction for every intermediate value.
+local configSource = assert(io.open("QFXSystemBar_Config/Config.lua", "rb")):read("*a")
+local colorStart = assert(configSource:find("local function CreateColorQFX", 1, true))
+local colorStop = assert(configSource:find("-- QFXWidgets renderers", colorStart, true))
+local colorBlock = configSource:sub(colorStart, colorStop)
+assert(colorBlock:find("ApplyOptionChanged(opt, hex)", 1, true) and colorBlock:find("db[opt.key] = hex", 1, true),
+    "colour picker did not take the light write path")
+assert(not colorBlock:find("SetOptionValue", 1, true) and not colorBlock:find("RefreshAllControls", 1, true),
+    "colour picker still triggers a full settings-page refresh every drag tick")
+assert(core:find("ns.RefreshMicroMenuBadgeStyles = function()", 1, true) and core:find("ns.RefreshMicroMenuColorTints = function()", 1, true),
+    "lightweight badge/colour refresh entry points are missing")
+for _, field in ipairs({ "customMicroMenuBadgeFontSize", "customMicroMenuBadgeColorMode", "customMicroMenuBadgeCustomColor" }) do
+    local block = assert(optionsSource:match('key = "' .. field .. '".-onChange = ([%w_]+)'))
+    assert(block == "BadgeStyleChanged", field .. " still uses the value-rescanning badge callback")
+end
+for _, field in ipairs({ "customMicroMenuIconColorMode", "customMicroMenuIconCustomColor", "customMicroMenuClockColorMode", "customMicroMenuClockCustomColor" }) do
+    local block = assert(optionsSource:match('key = "' .. field .. '".-onChange = ([%w_]+)'))
+    assert(block == "MicroMenuColorChanged", field .. " still rebuilds the entire micro menu while dragging")
+end
 
 -- Parent visibility (Alt+Z/cinematics) stops menu polling too, and showing the
 -- same secure host resumes it without needing another settings refresh.

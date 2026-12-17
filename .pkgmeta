@@ -95,5 +95,7 @@ ignore:
   - QFXSystemBar_Config/Media/circle-soft.png
   - QFXSystemBar_Config/Media/dropdown-chevron.png
   - QFXSystemBar_Config/Media/pill-crisp.png
+  # Legacy capsule texture has no live QFXWidgets consumer; keep only the source.
+  - QFXSystemBar_Config/Media/pill-crisp.blp
   - QFXSystemBar_Config/Media/pill-soft.png
   - QFXSystemBar_Config/Media/slider-thumb-crisp.png

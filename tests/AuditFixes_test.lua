@@ -121,6 +121,7 @@ assert(not config:find("elseif opt.key and opt.default ~= nil then", 1, true), "
 -- ---------------------------------------------------------------------
 local infoBar = read("QFXSystemBar_InfoBar/InfoBar.lua")
 local anchorSource = assert(infoBar:match("local function AnchorSlotModules%(slotKey%)\n.-\nend\n"))
+local layoutSource = assert(infoBar:match("(local INFOBAR_TEXT_HORIZONTAL_PADDING = 5.-\nlocal function LayoutInfoBarModules.-\nend\n)"))
 
 local function FakeInfoBarButton(id)
     local b = { id = id, shown = false, width = 0, x = nil }
@@ -173,6 +174,7 @@ local anchorEnv = setmetatable({
     HideMeetingStoneFloatingPanel = function() floatingPanelHides = floatingPanelHides + 1 end,
 }, { __index = _G })
 anchorEnv._G = anchorEnv
+anchorEnv.LayoutInfoBarModules = assert(load(layoutSource .. "\nreturn LayoutInfoBarModules", "layout slot modules", "t", anchorEnv))()
 local anchorChunk = "local meetingStoneBrokerDesired\n" .. anchorSource
     .. "\nreturn AnchorSlotModules, function() return meetingStoneBrokerDesired end"
 local anchorSlot, getBroker = assert(load(anchorChunk, "anchor slot modules", "t", anchorEnv))()

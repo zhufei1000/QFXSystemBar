@@ -57,9 +57,6 @@ end
 if USE_QFX and not MANAGED and W.SetCircleTexture then
     W:SetCircleTexture("Interface\\AddOns\\QFXSystemBar_Config\\Media\\circle-crisp.blp")
 end
-if USE_QFX and not MANAGED and W.SetPillTexture then
-    W:SetPillTexture("Interface\\AddOns\\QFXSystemBar_Config\\Media\\pill-crisp.blp")
-end
 if USE_QFX and not MANAGED and W.SetSliderThumbTexture then
     W:SetSliderThumbTexture("Interface\\AddOns\\QFXSystemBar_Config\\Media\\slider-thumb-crisp.blp")
 end
@@ -1281,7 +1278,13 @@ local function CreateColorQFX(parent, y, opt)
         return HexToRGB(EnsureDB()[opt.key] or OptionDefault(opt))
     end
     local function Set(r, g, b)
-        SetOptionValue(opt, RGBToHex(r, g, b))
+        -- Match CreateSliderQFX's light write path: dragging a colour picker
+        -- fires many times per second. Apply the live visual change and save,
+        -- but do not rebuild every row on the page for each intermediate hue.
+        local db = EnsureDB()
+        local hex = RGBToHex(r, g, b)
+        db[opt.key] = hex
+        ApplyOptionChanged(opt, hex)
     end
     local row, h = W:DualRow(parent, y,
         { type = "label", text = QfxOptText(opt) },
