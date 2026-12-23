@@ -1,5 +1,8 @@
 # QFXSystemBar
 
+## 1.16.9 (2026-12-23)
+- Stop rewriting the registered Blizzard Settings category/panel name when the options entry refreshes (at login and on live language switches). Modifying the category after `Settings.RegisterAddOnCategory` tainted the settings list, which could surface as `ADDON_ACTION_FORBIDDEN: IsUserOAuthed()` while opening or searching the game Settings. The panel title, description, and button still refresh live; the sidebar category name now updates on the next UI reload.
+
 ## 1.16.8 (2026-12-17)
 - Stop info-bar labels clipping inside equal-width cells when the text size is raised while other cells still have spare padding. Text cells now borrow unused padding from shorter labels using the measured string and trim the per-side gutter to 2 px. When the measured labels plus icon/crest shares exceed the configured width, each label keeps its full measured width and the row extends past the background without clipping or overlapping; raise the Info Bar Width slider (up to 900 px) to cover it. The layout also reflows after font or live-text width changes.
 - Size each info-bar text button from the rendered `GetStringHeight()` metric (with the size-based formula as fallback) and turn off per-item child clipping for every InfoBar cell, so intermediate point sizes such as 12/13 or 13/14 cannot lose glyph edges to a slightly short cell rect. Font size remains independent of the bar background, and the per-bar height slider now supports 12–80 px so users can enlarge the background around their chosen text instead of shrinking the font.

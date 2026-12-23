@@ -1129,12 +1129,10 @@ end
 
 function ns.RefreshAddonOptionsEntryLocalization()
     local refs = addonOptionsEntryRefs
-    local displayName = GetAddonOptionsDisplayName()
-    if refs.panel then refs.panel.name = displayName end
-    if refs.category then
-        refs.category.name = displayName
-        if refs.category.SetName then refs.category:SetName(displayName) end
-    end
+    -- Do not rewrite the registered Settings category/panel name here: changing
+    -- Blizzard's category after RegisterAddOnCategory taints the settings list
+    -- and can trigger ADDON_ACTION_FORBIDDEN (IsUserOAuthed) in Social settings.
+    -- The registered category name refreshes on the next UI reload instead.
     if ns.SetUIText then
         if refs.title then ns.SetUIText(refs.title, "QFXSystemBar") end
         if refs.desc then ns.SetUIText(refs.desc, "Open the QFXSystemBar popup settings window from here.") end
