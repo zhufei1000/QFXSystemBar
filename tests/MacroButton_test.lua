@@ -205,7 +205,7 @@ assert(table.concat(normalizeOrder(), ",") == "Bags,Character,Macro", "normaliza
 local stylesSource = assert(source:match(
     "(    local ICON_STYLE_OPTIONS.-)\n    local function GetIconTexture"))
 local styles, coords = assert(load(stylesSource .. "\nreturn ICON_STYLE_OPTIONS, ICON_TEX_COORDS", "macro-icons", "t", env))()
-for _, style in ipairs({ "original", "gameicons", "lucide", "tabler" }) do
+for _, style in ipairs({ "original", "gameicons", "lucide", "tabler", "solar", "relic" }) do
     local path = styles[style].folder .. assert(styles[style].files.Macro, "missing macro icon mapping")
     path = path:gsub("^Interface\\AddOns\\", ""):gsub("\\", "/")
     assert(io.open(path, "rb")):close()

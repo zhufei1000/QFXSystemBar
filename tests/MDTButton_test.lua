@@ -86,7 +86,7 @@ env.QFXSystemBarDB = {}
 env.buttonDefByID = { MDT = definition }
 env.NormalizeButtonID = function(id) return id end
 local getTexture, applyCoords = assert(load(iconSource .. "\nreturn GetIconTexture, ApplyIconTexCoords", "MDT styles", "t", env))()
-for _, style in ipairs({ "original", "gameicons", "lucide", "tabler" }) do
+for _, style in ipairs({ "original", "gameicons", "lucide", "tabler", "solar", "relic" }) do
     env.QFXSystemBarDB.customMicroMenuIconStyle = style
     local path = getTexture(definition)
     assert(path == definition.texture, "a theme replaced the shared white MDT logo")
@@ -106,4 +106,4 @@ for _, row in ipairs(ns.ButtonList) do
     if row.id == "MDT" then found = row.var == "isCustomMicroMenuMDT" end
 end
 assert(found, "the optional MDT button is missing from settings")
-print("MDTButton_test: public toggle, lazy load, fallback, defaults, order, white tint and four icon styles passed")
+print("MDTButton_test: public toggle, lazy load, fallback, defaults, order, white tint and six icon styles passed")

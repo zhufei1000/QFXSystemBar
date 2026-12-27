@@ -283,7 +283,9 @@ ns.IconOptions = {
                 { value = "original", textKey = "ElvUI Wind" },
                 { value = "gameicons", textKey = "Game Icons" },
                 { value = "lucide", textKey = "Lucide" },
-                { value = "tabler", textKey = "Tabler" },
+                { value = "tabler", textKey = "Phosphor" },
+                { value = "solar", textKey = "Solar Duo" },
+                { value = "relic", textKey = "Relic Emblems" },
             }
         end,
         onChange = MicroMenuChanged,

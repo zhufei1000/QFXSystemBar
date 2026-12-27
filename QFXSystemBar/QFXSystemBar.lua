@@ -1557,11 +1557,23 @@ do
             folder = "Interface\\AddOns\\QFXSystemBar\\Media\\MicroMenu\\Lucide\\",
             files = { Legacy = "Legacy.blp", Character = "Character.blp", Social = "Social.blp", Profession = "Profession.blp", PlayerSpells = "PlayerSpells.blp", Achievement = "Achievement.blp", QuestLog = "QuestLog.blp", Housing = "Housing.blp", Hearthstone = "Hearthstone.blp", Guild = "Guild.blp", LFD = "LFD.blp", MeetingStone = "MeetingStone.blp", Collections = "Collections.blp", EJ = "EJ.blp", Store = "Store.blp", Bags = "Bags.blp", Volume = "Volume.blp", MainMenu = "MainMenu.blp", Macro = "Macro.blp" },
         },
+        -- Keep the saved Tabler key. Hearthstone and MeetingStone use their base textures.
         tabler = {
-            folder = "Interface\\AddOns\\QFXSystemBar\\Media\\MicroMenu\\Tabler\\",
-            files = { Legacy = "Legacy.blp", Character = "Character.blp", Social = "Social.blp", Profession = "Profession.blp", PlayerSpells = "PlayerSpells.blp", Achievement = "Achievement.blp", QuestLog = "QuestLog.blp", Housing = "Housing.blp", Hearthstone = "Hearthstone.blp", Guild = "Guild.blp", LFD = "LFD.blp", MeetingStone = "MeetingStone.blp", Collections = "Collections.blp", EJ = "EJ.blp", Store = "Store.blp", Bags = "Bags.blp", Volume = "Volume.blp", MainMenu = "MainMenu.blp", Macro = "Macro.blp" },
+            folder = "Interface\\AddOns\\QFXSystemBar\\Media\\MicroMenu\\Phosphor\\",
+            files = { Legacy = "Legacy.blp", Character = "Character.blp", Social = "Social.blp", Profession = "Profession.blp", PlayerSpells = "PlayerSpells.blp", Achievement = "Achievement.blp", QuestLog = "QuestLog.blp", Housing = "Housing.blp", Guild = "Guild.blp", LFD = "LFD.blp", Collections = "Collections.blp", EJ = "EJ.blp", Store = "Store.blp", Bags = "Bags.blp", Volume = "Volume.blp", MainMenu = "MainMenu.blp", Macro = "Macro.blp" },
+        },
+        solar = {
+            filter = "TRILINEAR",
+            folder = "Interface\\AddOns\\QFXSystemBar\\Media\\MicroMenu\\SolarDuo\\",
+            files = { Legacy = "Legacy.blp", Character = "Character.blp", Social = "Social.blp", Profession = "Profession.blp", PlayerSpells = "PlayerSpells.blp", Achievement = "Achievement.blp", QuestLog = "QuestLog.blp", Housing = "Housing.blp", Hearthstone = "Hearthstone.blp", Guild = "Guild.blp", LFD = "LFD.blp", Collections = "Collections.blp", EJ = "EJ.blp", Store = "Store.blp", Bags = "Bags.blp", Volume = "Volume.blp", MainMenu = "MainMenu.blp", Macro = "Macro.blp" },
+        },
+        relic = {
+            filter = "TRILINEAR",
+            folder = "Interface\\AddOns\\QFXSystemBar\\Media\\MicroMenu\\Relic\\",
         },
     }
+    -- Both HD themes use identical filenames and fall back to shared addon logos.
+    ICON_STYLE_OPTIONS.relic.files = ICON_STYLE_OPTIONS.solar.files
 
     -- Shared utility artwork has its own padding, independent of the theme.
     -- Square crops enclose the alpha bounds plus one pixel on the longest
@@ -1610,24 +1622,9 @@ do
             Social        = { 0.031250, 0.968750, 0.062500, 0.937500 },
             Store         = { 0.062500, 0.937500, 0.031250, 0.968750 },
         },
-        tabler = {
-            Macro         = { 0.164062, 0.835938, 0.078125, 0.921875 },
-            Achievement   = { 0.062500, 0.937500, 0.125000, 0.937500 },
-            Bags          = { 0.156250, 0.843750, 0.062500, 0.937500 },
-            Character     = { 0.187500, 0.812500, 0.062500, 0.937500 },
-            Collections   = { 0.062500, 0.937500, 0.062500, 0.937500 },
-            EJ            = { 0.062500, 0.937500, 0.125000, 0.875000 },
-            Guild         = { 0.156250, 0.843750, 0.093750, 0.937500 },
-            Hearthstone   = { 0.062500, 0.968750, 0.062500, 0.968750 },
-            Housing       = { 0.062500, 0.937500, 0.062500, 0.937500 },
-            LFD           = { 0.062500, 0.937500, 0.062500, 0.937500 },
-            MainMenu      = { 0.062500, 0.937500, 0.062500, 0.937500 },
-            PlayerSpells  = { 0.062500, 0.937500, 0.156250, 0.843750 },
-            Profession    = { 0.093750, 0.937500, 0.093750, 0.937500 },
-            QuestLog      = { 0.156250, 0.843750, 0.062500, 0.937500 },
-            Social        = { 0.062500, 0.937500, 0.062500, 0.937500 },
-            Store         = { 0.125000, 0.875000, 0.062500, 0.937500 },
-        },
+        tabler = {},
+        solar = {},
+        relic = {},
     }
 
     local function GetIconStyleKey()
@@ -1640,8 +1637,8 @@ do
         local style = ICON_STYLE_OPTIONS[GetIconStyleKey()] or ICON_STYLE_OPTIONS.original
         local key = def and (def.textureKey or def.id)
         local file = key and style.files and style.files[key]
-        if file then return style.folder .. file end
-        return def and def.texture
+        if file then return style.folder .. file, style.filter or def.textureFilter end
+        return def and def.texture, def and def.textureFilter
     end
 
     local function ApplyIconTexCoords(texture, def)
@@ -1666,10 +1663,11 @@ do
         local styleCoords = ICON_TEX_COORDS[styleKey] or ICON_TEX_COORDS.original
         local key = def.textureKey or def.id
         local coords = SHARED_ICON_TEX_COORDS[key] or (styleCoords and styleCoords[key])
+        local path, filter = GetIconTexture(def)
         if coords then
-            return GetIconTexture(def), coords[1], coords[2], coords[3], coords[4], def.isText == true, def.textureFilter
+            return path, coords[1], coords[2], coords[3], coords[4], def.isText == true, filter
         end
-        return GetIconTexture(def), 0, 1, 0, 1, def.isText == true, def.textureFilter
+        return path, 0, 1, 0, 1, def.isText == true, filter
     end
 
     local function ReleaseButtonIconTexture(btn)
@@ -1688,14 +1686,14 @@ do
 
     local function ApplyButtonIconTexture(btn, def)
         if not (btn and btn.mmIcon) then return end
-        local texturePath = GetIconTexture(def)
+        local texturePath, filter = GetIconTexture(def)
         if btn.qfxLoadedIconTexture ~= texturePath then
             -- Keep only the selected icon set referenced by live Texture objects.
             -- Hidden/old theme textures are cleared before the new path is applied.
             btn.mmIcon:SetTexture(nil)
             if texturePath then
                 -- Large outline icons need their mip chain when reduced to menu size.
-                btn.mmIcon:SetTexture(texturePath, nil, nil, def.textureFilter)
+                btn.mmIcon:SetTexture(texturePath, nil, nil, filter)
             end
             btn.qfxLoadedIconTexture = texturePath
         end

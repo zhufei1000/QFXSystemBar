@@ -168,7 +168,7 @@ local normalized = {
     MRT = { 10 / 128, 114 / 128, 10 / 128, 114 / 128 },
     GreatVault = { 15 / 128, 113 / 128, 11 / 128, 109 / 128 },
 }
-for _, style in ipairs({ "original", "gameicons", "lucide", "tabler" }) do
+for _, style in ipairs({ "original", "gameicons", "lucide", "tabler", "solar", "relic" }) do
     env.QFXSystemBarDB.customMicroMenuIconStyle = style
     for id, def in pairs(definitions) do
         assert(def.forceWhiteIcon and not def.isSecure)
@@ -211,15 +211,24 @@ for id, def in pairs(definitions) do
         { texture = path, coords = { l, r, t, b }, filterMode = filter })
     assert(selectedPath == def.texture and selectedFilter == "TRILINEAR", id .. " preview filter missing")
 end
-local ordinaryFilter = "unset"
-applyLive({ mmIcon = {
-    SetTexture = function(_, path, _, _, filter) if path then ordinaryFilter = filter end end,
-    SetTexCoord = function() end,
-} }, { id = "Character", texture = env.MICRO_ICON_PATH .. "Tabler\\Character.blp" })
-assert(ordinaryFilter == nil, "ordinary menu icons must retain the default filter")
+definitions.Character = { id = "Character", texture = env.MICRO_ICON_PATH .. "Character.tga" }
+definitions.MeetingStone = { id = "MeetingStone", texture = env.MICRO_ICON_PATH .. "MeetingStone.tga" }
+for _, style in ipairs({ "solar", "relic", "original", "gameicons", "lucide", "tabler" }) do
+    env.QFXSystemBarDB.customMicroMenuIconStyle = style
+    for _, id in ipairs({ "Character", "MeetingStone" }) do
+        local expected = (style == "solar" or style == "relic") and id == "Character" and "TRILINEAR" or nil
+        local preview, _, _, _, _, _, previewFilter = ns.GetMicroMenuPreviewIconData(id)
+        local path, filter
+        applyLive({ mmIcon = {
+            SetTexture = function(_, value, _, _, mode) path, filter = value, mode end,
+            SetTexCoord = function() end,
+        } }, definitions[id])
+        assert(path and path == preview and filter == expected and previewFilter == expected, style .. id)
+    end
+end
 _G.QFXSystemBarNS = ns
 assert(loadfile("QFXSystemBar_Config/Options.lua"))("QFXSystemBar_Config", ns)
 local found = {}
 for _, row in ipairs(ns.ButtonList) do found[row.id] = row.var end
 assert(found.GreatVault == "isCustomMicroMenuGreatVault" and found.MRT == "isCustomMicroMenuMRT")
-print("UtilityButtons_test: clock actions, combat vault toggle, MRT combat/loading/fallback, defaults and white icons in four themes passed")
+print("UtilityButtons_test: clock actions, combat vault toggle, MRT combat/loading/fallback, defaults and white icons in six themes passed")

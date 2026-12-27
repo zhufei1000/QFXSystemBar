@@ -24,7 +24,7 @@ def is_runtime_file(path):
         return False
     if path.name.upper().startswith("CHANGELOG") or path.name == "AGENTS.md":
         return False
-    if path.suffix.lower() == ".tga" and path.parent.name in {"GameIcons", "Lucide", "Tabler"} and path.with_suffix(".blp").is_file():
+    if path.suffix.lower() == ".tga" and path.parent.name in {"GameIcons", "Lucide"} and path.with_suffix(".blp").is_file():
         return False
     return True
 

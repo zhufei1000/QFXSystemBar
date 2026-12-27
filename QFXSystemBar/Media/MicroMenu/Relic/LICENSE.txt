@@ -1,0 +1,61 @@
+Relic Emblems - Game-icons.net
+Creative Commons Attribution 3.0 Unported (CC BY 3.0)
+https://creativecommons.org/licenses/by/3.0/
+
+SVG artwork from Game-icons.net via @iconify-json/game-icons 1.2.4.
+Changes by QFXSystemBar: transparent, tintable white silhouettes, adjusted
+proportions, centered and rasterized to 256px BLP2/DXT5 with mipmaps.
+
+Character: overlord helm by Delapouite
+https://game-icons.net/1x1/delapouite/overlord-helm.html
+
+Social: minions by Lorc
+https://game-icons.net/1x1/lorc/minions.html
+
+Profession: sword smithing by Lorc
+https://game-icons.net/1x1/lorc/sword-smithing.html
+
+PlayerSpells: book aura by Lorc
+https://game-icons.net/1x1/lorc/book-aura.html
+
+Achievement: laurel crown by Lorc
+https://game-icons.net/1x1/lorc/laurel-crown.html
+
+QuestLog: scroll quill by Delapouite
+https://game-icons.net/1x1/delapouite/scroll-quill.html
+
+Housing: mushroom house by Delapouite
+https://game-icons.net/1x1/delapouite/mushroom-house.html
+
+Guild: winged shield by Lorc
+https://game-icons.net/1x1/lorc/winged-shield.html
+
+LFD: dungeon gate by Delapouite
+https://game-icons.net/1x1/delapouite/dungeon-gate.html
+
+Collections: open treasure chest by Skoll
+https://game-icons.net/1x1/skoll/open-treasure-chest.html
+
+EJ: evil book by Lorc
+https://game-icons.net/1x1/lorc/evil-book.html
+
+Store: shop by Delapouite
+https://game-icons.net/1x1/delapouite/shop.html
+
+Bags: pouch with beads by SeregaCthtuf
+https://game-icons.net/1x1/seregacthtuf/pouch-with-beads.html
+
+Volume: hunting horn by Lorc
+https://game-icons.net/1x1/lorc/hunting-horn.html
+
+MainMenu: gears by Lorc
+https://game-icons.net/1x1/lorc/gears.html
+
+Macro: tied scroll by Lorc
+https://game-icons.net/1x1/lorc/tied-scroll.html
+
+Legacy: sword in stone by Lorc
+https://game-icons.net/1x1/lorc/sword-in-stone.html
+
+Hearthstone: rune stone by Lorc
+https://game-icons.net/1x1/lorc/rune-stone.html

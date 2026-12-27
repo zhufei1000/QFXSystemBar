@@ -1,5 +1,11 @@
 # QFXSystemBar
 
+## 1.16.10 (2026-12-27)
+
+- Choose from six icon styles in Micro Menu settings. Relic Emblems adds detailed fantasy artwork. Solar Duo uses two tones and a spiral hearthstone.
+- Phosphor replaces Tabler. Players who selected Tabler will see Phosphor automatically. Other style selections and addon shortcuts are unchanged.
+- Solar Duo and Relic Emblems each include 18 height-matched 256px icons with trilinear filtering in both the menu and settings preview.
+
 ## 1.16.9 (2026-12-23)
 - Stop rewriting the registered Blizzard Settings category/panel name when the options entry refreshes (at login and on live language switches). Modifying the category after `Settings.RegisterAddOnCategory` tainted the settings list, which could surface as `ADDON_ACTION_FORBIDDEN: IsUserOAuthed()` while opening or searching the game Settings. The panel title, description, and button still refresh live; the sidebar category name now updates on the next UI reload.
 

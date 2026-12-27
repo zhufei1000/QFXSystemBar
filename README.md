@@ -10,6 +10,10 @@ QFXSystemBar is a World of Warcraft addon that provides a lightweight system bar
 - `QFXSystemBar_Locale/` - load-on-demand localization module (all languages, one per file)
 - `QFXSystemBar_MeetingStone/` - MeetingStone and group-finder bridge module
 
+## Micro menu icons
+
+Open `/qfxbar` and select Micro Menu > Icon Style. Choose ElvUI Wind, Game Icons, Lucide, Phosphor, Solar Duo or Relic Emblems. Phosphor replaces Tabler and keeps its saved selection.
+
 ## Utility shortcuts
 
 WoW: Forever (interface 16001) uses the same five addon folders. Its talents,
@@ -19,7 +23,7 @@ Mythic+ score, MDT and Midnight crest entries are hidden on Forever. New Forever
 settings show the native micro menu and bag bar by default; existing saved
 visibility modes are preserved. Random mounts
 use usable collected mounts there, while Retail retains random favorites.
-Version 1.16.7 declares support only for Retail 12.1.7 (120107) and
+Version 1.16.10 declares support only for Retail 12.1.7 (120107) and
 WoW: Forever 1.60.1 (16001), using one package. Older Retail patches are not
 included in its supported-version metadata.
 

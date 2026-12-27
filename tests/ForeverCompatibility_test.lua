@@ -109,7 +109,7 @@ env.buttonDefByID = byID
 env.NormalizeButtonID = function(id) return id end
 local iconStyles = assert(source:match("(    local ICON_STYLE_OPTIONS = .-)\n    local function ReleaseButtonIconTexture"))
 assert(load(iconStyles, "icon styles", "t", env))()
-local styleFolders = { original = "", gameicons = "GameIcons\\", lucide = "Lucide\\", tabler = "Tabler\\" }
+local styleFolders = { original = "", gameicons = "GameIcons\\", lucide = "Lucide\\", tabler = "Phosphor\\", solar = "SolarDuo\\", relic = "Relic\\" }
 for style, folder in pairs(styleFolders) do
     env.QFXSystemBarDB.customMicroMenuIconStyle = style
     local texture = ns.GetMicroMenuPreviewIconData("Legacy")
@@ -117,6 +117,14 @@ for style, folder in pairs(styleFolders) do
     assert(texture ~= ns.GetMicroMenuPreviewIconData("Achievement"))
     local file = texture:gsub("^Interface\\AddOns\\", ""):gsub("\\", "/")
     assert(read(file):sub(1, 4) == "BLP2", "missing Legacy texture for " .. style)
+end
+
+for _, style in ipairs({ "solar", "relic" }) do
+    env.QFXSystemBarDB.customMicroMenuIconStyle = style
+    local hearth, l, r, t, b, _, filter = ns.GetMicroMenuPreviewIconData("Hearthstone")
+    assert(hearth == env.MICRO_ICON_PATH .. styleFolders[style] .. "Hearthstone.blp")
+    assert(l == 0 and r == 1 and t == 0 and b == 1 and filter == "TRILINEAR")
+    assert(ns.GetMicroMenuPreviewIconData("MeetingStone") == env.MICRO_ICON_PATH .. "MeetingStone.tga")
 end
 
 local loads, warnings = 0, 0

@@ -28,7 +28,7 @@ WORKSPACE = os.path.dirname(ROOT)                  # ...\我发布的插件
 SVGROOT = os.path.join(WORKSPACE, "微型菜单素材", "RoyMicroMenu", "Media", "WebIconSets")
 TOOLS = os.path.dirname(os.path.abspath(__file__))
 
-SETS = (("GameIcons", "GameIcons_CC_BY_3_0"), ("Lucide", "Lucide_ISC"), ("Tabler", "Tabler_MIT"))
+SETS = (("GameIcons", "GameIcons_CC_BY_3_0"), ("Lucide", "Lucide_ISC"))
 NAMES = ("Achievement", "Bags", "Character", "Collections", "EJ", "Guild", "Hearthstone",
          "Housing", "LFD", "MainMenu", "MeetingStone", "PlayerSpells", "Profession",
          "QuestLog", "Social", "Store", "Volume", "Macro")
@@ -287,7 +287,7 @@ def _gpu_sample(img, disp):
 def preview(out_path, tint=(0, 159, 255)):
     bg = (6, 19, 33, 255)
     disps = (20, 30, 50)
-    rows = [(s, n) for s in ("GameIcons", "Lucide", "Tabler")
+    rows = [(s, n) for s in ("GameIcons", "Lucide")
             for n in ("Character", "Bags", "Volume", "Hearthstone", "MeetingStone")]
     left, cell_w, cell_h = 190, 150, 74
     sheet = Image.new("RGBA", (left + cell_w * len(disps), cell_h * len(rows) + 26), bg)

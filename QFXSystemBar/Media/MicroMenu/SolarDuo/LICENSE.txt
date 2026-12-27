@@ -1,0 +1,14 @@
+Solar Duo (Solar Bold Duotone) by 480 Design
+https://www.figma.com/community/file/1166831539721848736
+https://icon-sets.iconify.design/solar/
+Creative Commons Attribution 4.0 International (CC BY 4.0)
+https://creativecommons.org/licenses/by/4.0/
+
+Source SVGs via @iconify-json/solar 1.2.18. QFXSystemBar raised secondary
+opacity from 50% to 66%, normalized visible height and adjusted proportions, and converted the artwork to
+tintable BLP textures with mipmaps. Original names (suffix -bold-duotone):
+user-rounded, users-group-rounded, wrench, magic-stick, cup-star,
+clipboard-list, home-2, crown, magnifier, diamond, book-bookmark, shop,
+backpack, volume-loud, settings, code-square, shield-star.
+
+Hearthstone.blp is original QFXSystemBar artwork, separate from Solar.
